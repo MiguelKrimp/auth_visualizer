@@ -41,6 +41,7 @@ export enum JWTAge {
 
 export enum JWTAudience {
   Login = 'auth-visualizer-login',
+  Admin = 'auth-visualizer-admin',
   TwoFactor = 'auth-visualizer-totp',
   PasskeyRegistration = 'auth-visualizer-passkey-registration',
   PasskeyAuthentication = 'auth-visualizer-passkey-authentication',

@@ -1,0 +1,97 @@
+dialog.wide {
+  width: min(720px, 94vw);
+}
+.manager {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+  font-size: 14px;
+}
+.manager nav {
+  overflow: visible;
+  border: 0;
+  gap: 16px;
+}
+.manager nav button {
+  height: 42px;
+}
+.admin-head {
+  border-bottom: 1px solid var(--line);
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.manager .entries {
+  max-height: 44dvh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.entry {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  gap: 12px;
+}
+.entry strong,
+.manager h3 {
+  overflow-wrap: anywhere;
+}
+.entry p {
+  font-size: 12px;
+}
+.entry .delete {
+  color: var(--danger);
+}
+.manage-tools label {
+  display: flex;
+  align-items: center;
+  position: relative;
+  flex: 1;
+}
+.manage-tools label svg {
+  position: absolute;
+  left: 12px;
+  color: var(--muted);
+}
+.manage-tools input {
+  padding-left: 38px;
+}
+.manager select {
+  padding: 10px;
+  background: #0c1320;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+}
+.manager form {
+  min-width: 0;
+}
+.manager form label {
+  min-width: 0;
+}
+.manager .danger {
+  background: var(--danger);
+}
+.manager .danger:hover:enabled {
+  background: #ffc0bf;
+}
+@media (max-width: 680px) {
+  dialog.wide .dialog-body {
+    padding: 15px;
+  }
+  .manager nav button {
+    flex-direction: row;
+    font-size: 13px;
+  }
+  .manager nav {
+    gap: 10px;
+  }
+  .manager .link {
+    font-size: 12px;
+  }
+  .manager .entry .tools {
+    flex: none;
+  }
+  header .connection {
+    font-size: 0;
+  }
+}

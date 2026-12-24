@@ -32,8 +32,10 @@ export class BasicAuthenticator extends Authenticator<BasicAuthSteps> {
     }
 
     const decodedCredentials = Buffer.from(credentials, 'base64').toString('utf-8');
-    const [username, password] = decodedCredentials.split(':');
-    if (!username || !password) {
+    const separator = decodedCredentials.indexOf(':');
+    const username = decodedCredentials.slice(0, separator);
+    const password = decodedCredentials.slice(separator + 1);
+    if (separator < 1 || !username || !password) {
       throw new Error('Invalid Authorization header format');
     }
 

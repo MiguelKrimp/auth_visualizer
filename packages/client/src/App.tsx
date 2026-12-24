@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { FaGithub } from 'react-icons/fa';
+import { LuSettings } from 'react-icons/lu';
 import { LuCircleHelp, LuLockKeyhole } from 'react-icons/lu';
 
 import { REST_HOST } from './api/host';
 import { connectSession, type SpySession } from './api/spySession/SpySession';
 import type { AuthFlow } from './authflow/AuthFlow';
 import { flows } from './authflow/Flows';
+import { AdminPanel } from './components/admin/AdminPanel';
 import { Dialog } from './components/Dialog';
 import { Workspace } from './components/Workspace';
 
@@ -14,6 +16,7 @@ export default function App() {
   const [session, setSession] = useState<SpySession | null>();
   const [manual, setManual] = useState(true);
   const [help, setHelp] = useState(false);
+  const [admin, setAdmin] = useState(false);
   useEffect(() => connectSession(setSession), []);
   const [features, setFeatures] = useState<Record<string, boolean>>({});
   useEffect(() => {
@@ -50,6 +53,14 @@ export default function App() {
               <i className="dot" />
               {session ? 'Connected' : session === null ? 'Preview only' : 'Connecting'}
             </span>
+            <button
+              className="icon"
+              aria-label="Administration"
+              title="Administration"
+              onClick={() => setAdmin(true)}
+            >
+              <LuSettings />
+            </button>
             <button
               className="icon"
               aria-label="How to use"
@@ -95,6 +106,7 @@ export default function App() {
           setManual={setManual}
         />
       </main>
+      {admin && <AdminPanel close={() => setAdmin(false)} />}
       {help && (
         <Dialog title="How to use Auth Visualizer" onClose={() => setHelp(false)}>
           <p>

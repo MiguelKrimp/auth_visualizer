@@ -6,10 +6,12 @@ import type { Credentials } from '../authflow/AuthFlow';
 
 export function Dialog({
   title,
+  wide,
   children,
   onClose,
 }: {
   title: string;
+  wide?: boolean;
   children: ReactNode;
   onClose: () => void;
 }) {
@@ -21,6 +23,7 @@ export function Dialog({
   }, []);
   return (
     <dialog
+      className={wide ? 'wide' : undefined}
       ref={ref}
       aria-label={title}
       onCancel={onClose}

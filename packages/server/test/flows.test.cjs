@@ -105,3 +105,83 @@ integration('OIDC rejects an unbound callback and stale receipts', async (t) => 
   assert.doesNotMatch(await callback(state, ''), /"receipt":/);
   assert.equal((await post('/oidc/complete', { receipt: randomUUID() })).status, 401);
 });
+
+integration('admin authorization, pagination, role protection and picture lifecycle', async (t) => {
+  const { TEST_ADMIN_NAME: name, TEST_ADMIN_PASSWORD: password } = process.env;
+  if (!name || !password) return t.skip('No test admin supplied');
+  const account = await create();
+  const auth = basic(name, password);
+  const login = await post('/admin/session', {}, auth);
+  assert.equal(login.status, 200);
+  const bearer = 'Bearer ' + (await login.json()).token;
+  const api = (path, method = 'GET', body, authorization = bearer) =>
+    fetch(base + '/admin/' + path, {
+      method,
+      headers: {
+        authorization,
+        'Content-Type': 'application/json',
+        [SPY_SESSION_HEADER]: 'not-a-spy-session',
+      },
+      body: JSON.stringify(body),
+    });
+  for (const [path, method] of [
+    ['users', 'GET'],
+    ['users', 'POST'],
+    ['users/demo', 'PATCH'],
+    ['users/demo', 'DELETE'],
+    ['pictures', 'GET'],
+    ['pictures/1', 'GET'],
+    ['pictures', 'POST'],
+    ['pictures/1', 'PATCH'],
+    ['pictures/1', 'DELETE'],
+  ]) {
+    assert.equal((await api(path, method, undefined, '')).status, 401);
+    assert.equal((await api(path, method, undefined, account)).status, 403);
+  }
+  const username = randomUUID();
+  const body = { username, role: 'user', password: randomUUID() };
+  assert.equal((await api('users', 'POST', body)).status, 201);
+  assert.equal((await api('users', 'POST', body)).status, 409);
+  const users = await (await api('users?q=' + username)).json();
+  assert.equal(users.total, 1);
+  assert.deepEqual(Object.keys(users.items[0]).sort(), ['createdAt', 'role', 'username']);
+  assert.equal((await (await api('users?q=' + username + '&page=1')).json()).items.length, 0);
+  assert.equal((await api('users/' + username, 'PATCH', { role: 'admin' })).status, 204);
+  const admin = await post('/admin/session', {}, basic(username, body.password));
+  assert.equal(admin.status, 200);
+  const temporary = 'Bearer ' + (await admin.json()).token;
+  assert.equal((await api('users/' + username, 'PATCH', { role: 'user' })).status, 204);
+  assert.equal((await api('users', 'GET', undefined, temporary)).status, 403);
+  assert.equal((await api('users/' + username, 'DELETE')).status, 204);
+  assert.equal((await api('users/' + username, 'DELETE')).status, 404);
+  assert.equal((await api('users/' + encodeURIComponent(name), 'DELETE')).status, 409);
+  assert.equal(
+    (await api('users/' + encodeURIComponent(name), 'PATCH', { role: 'user' })).status,
+    409,
+  );
+  assert.equal(
+    (await api('pictures', 'POST', { name: 'bad', dataUrl: 'data:image/png;base64,YnJva2Vu' }))
+      .status,
+    400,
+  );
+  const png = await require('sharp')({
+    create: { width: 10, height: 10, channels: 3, background: 'blue' },
+  })
+    .png()
+    .toBuffer();
+  const picture = await api('pictures', 'POST', {
+    name: username,
+    dataUrl: 'data:image/png;base64,' + png.toString('base64'),
+  });
+  assert.equal(picture.status, 201);
+  const { id } = await picture.json();
+  const list = await (await api('pictures?q=' + username)).json();
+  assert.equal(list.items.length, 1);
+  assert.ok(!('dataUrl' in list.items[0]));
+  assert.equal((await api('pictures/' + id, 'PATCH', { name: 'Updated' })).status, 204);
+  const detail = await (await api('pictures/' + id)).json();
+  assert.equal(detail.name, 'Updated');
+  assert.match(detail.dataUrl, /^data:image\/webp/);
+  assert.equal((await api('pictures/' + id, 'DELETE')).status, 204);
+  assert.equal((await api('pictures/' + id)).status, 404);
+});
