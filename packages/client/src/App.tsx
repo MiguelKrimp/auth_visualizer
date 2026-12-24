@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { FaGithub } from 'react-icons/fa';
 import { LuCircleHelp, LuLockKeyhole } from 'react-icons/lu';
 
+import { REST_HOST } from './api/host';
 import { connectSession, type SpySession } from './api/spySession/SpySession';
+import type { AuthFlow } from './authflow/AuthFlow';
 import { flows } from './authflow/Flows';
 import { Dialog } from './components/Dialog';
 import { Workspace } from './components/Workspace';
@@ -13,6 +15,21 @@ export default function App() {
   const [manual, setManual] = useState(true);
   const [help, setHelp] = useState(false);
   useEffect(() => connectSession(setSession), []);
+  const [features, setFeatures] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    if (!session) return;
+    const controller = new AbortController();
+    fetch(REST_HOST + '/features', { signal: controller.signal })
+      .then((response) => response.json())
+      .then(setFeatures)
+      .catch(() => {
+        if (!controller.signal.aborted) setFeatures({});
+      });
+    return () => controller.abort();
+  }, [session]);
+  function enabled(item: AuthFlow) {
+    return !!item.executor && (!item.capability || !!features[item.capability]);
+  }
   return (
     <>
       <header>
@@ -61,16 +78,17 @@ export default function App() {
               key={item.id}
               aria-pressed={item === flow}
               onClick={() => setFlow(item)}
-              title={item.executor ? item.label : 'Preview only'}
+              title={enabled(item) ? item.label : 'Preview only'}
             >
               <item.icon />
               {item.label}
-              {!item.executor && <LuLockKeyhole className="lock" aria-label="Preview only" />}
+              {!enabled(item) && <LuLockKeyhole className="lock" aria-label="Preview only" />}
             </button>
           ))}
         </nav>
         <Workspace
           key={flow.id}
+          enabled={enabled(flow)}
           flow={flow}
           session={session}
           manual={manual}

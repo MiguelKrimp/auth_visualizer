@@ -1,6 +1,10 @@
 import type { StepIDs } from '@auth-visualizer/common/authflow/steps/StepIDs';
 
 export const StepLabels: Record<StepIDs, string> = {
+  PasswordAccepted: 'Verify password',
+  TotpChallenge: 'Create one-time challenge',
+  TotpVerified: 'Check time-based code',
+  TwoFactorsRequired: 'Check both factors',
   // basic auth
   DecodeBasicHeader: 'Decode Authorization header',
   LookupUserPassword: 'Look up user in database',

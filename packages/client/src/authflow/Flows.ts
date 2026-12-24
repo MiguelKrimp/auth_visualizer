@@ -3,6 +3,7 @@ import { LuFingerprint, LuKeyRound, LuNetwork, LuScanLine, LuShieldCheck } from 
 import type { AuthFlow, Party, Step } from './AuthFlow';
 import { BasicAuthExecutor } from './executor/BasicAuthExecutor';
 import { JWTAuthExecutor } from './executor/JWTAuthExecutor';
+import { TotpExecutor } from './executor/TotpExecutor';
 import { WebAuthnExecutor } from './executor/WebAuthnExecutor';
 
 function step(from: Party, to: Party, label: string, detail: string): Step {
@@ -147,6 +148,8 @@ export const flows: AuthFlow[] = [
   },
   {
     id: 'totp-2fa',
+    executor: TotpExecutor,
+    capability: 'totp',
     label: '2FA (TOTP)',
     icon: LuShieldCheck,
     thirdParty: 'Authenticator',

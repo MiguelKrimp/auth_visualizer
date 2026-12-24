@@ -21,22 +21,7 @@ export class CatPicResource extends SecuredResource {
   }
 
   bind(app: Express): void {
-    app.get(
-      this.getPath(),
-      interactive(this.getAuthenticators(), async () => {
-        const catPic = await catPicsRepository()
-          .createQueryBuilder('catPics')
-          .orderBy('RANDOM()')
-          .getOne();
-
-        if (!catPic) {
-          // AI is responsible for the quality of this error message, not me.
-          return reply({ error: 'No cat pics found' }, 404);
-        }
-
-        return reply(catPic.dataUrl);
-      }),
-    );
+    app.get(this.getPath(), interactive(this.getAuthenticators(), randomPicture));
 
     app.post(
       this.getPath(),
@@ -58,4 +43,17 @@ export class CatPicResource extends SecuredResource {
       },
     );
   }
+}
+
+export async function randomPicture() {
+  const catPic = await catPicsRepository()
+    .createQueryBuilder('catPics')
+    .orderBy('RANDOM()')
+    .getOne();
+
+  if (!catPic) {
+    return reply({ error: 'No cat pics found' }, 404);
+  }
+
+  return reply(catPic.dataUrl);
 }

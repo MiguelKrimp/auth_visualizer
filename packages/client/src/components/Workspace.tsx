@@ -4,18 +4,21 @@ import { LuImage, LuPlay, LuRefreshCw, LuRotateCcw, LuStepForward } from 'react-
 import type { SpySession } from '../api/spySession/SpySession';
 import type { AuthFlow, Credentials, Step } from '../authflow/AuthFlow';
 import type { AbstractFlowExecutor } from '../authflow/executor/AbstractFlowExecutor';
+import { CodeDialog, type CodeRequest } from './CodeDialog';
 import { Diagram } from './Diagram';
 import { Dialog, Login } from './Dialog';
 import { Inspector } from './Inspector';
 
 type Props = {
   flow: AuthFlow;
+  enabled: boolean;
   session?: SpySession | null;
   manual: boolean;
   setManual: (value: boolean) => void;
 };
 
-export function Workspace({ flow, session, manual, setManual }: Props) {
+export function Workspace({ flow, session, manual, setManual, enabled }: Props) {
+  const [code, setCode] = useState<CodeRequest>();
   const [login, setLogin] = useState(false);
   const [image, setImage] = useState<string>();
   const [trace, setTrace] = useState<Step[]>([]);
@@ -28,7 +31,7 @@ export function Workspace({ flow, session, manual, setManual }: Props) {
   const live = trace.length > 0;
   const steps = live ? trace : flow.preview;
   const last = trace.at(-1);
-  const previewOnly = !flow.executor || !session;
+  const previewOnly = !enabled || !session;
   const index = selected ?? (live ? trace.length - 1 : -1);
 
   useEffect(
@@ -39,7 +42,10 @@ export function Workspace({ flow, session, manual, setManual }: Props) {
     [],
   );
   useEffect(() => {
-    if (!session) setLogin(false);
+    if (!session) {
+      setLogin(false);
+      setCode(undefined);
+    }
     if (running && session !== runSession) {
       current.current?.abort();
       current.current = null;
@@ -63,6 +69,7 @@ export function Workspace({ flow, session, manual, setManual }: Props) {
     setPaused(false);
     setPlaying(false);
     setImage(undefined);
+    setCode(undefined);
   }
   async function execute(executor: AbstractFlowExecutor) {
     current.current = executor;
@@ -85,6 +92,19 @@ export function Workspace({ flow, session, manual, setManual }: Props) {
         credentials,
         manual,
         onPause: setPaused,
+        askCode: (prompt, signal) =>
+          new Promise((resolve, reject) => {
+            const abort = () => reject(signal.reason);
+            signal.addEventListener('abort', abort, { once: true });
+            setCode({
+              prompt,
+              submit: (value) => {
+                signal.removeEventListener('abort', abort);
+                setCode(undefined);
+                resolve(value);
+              },
+            });
+          }),
         emit: (step) => {
           select(null);
           setTrace((prev) => [...prev, step]);
@@ -187,6 +207,7 @@ export function Workspace({ flow, session, manual, setManual }: Props) {
         <Diagram {...{ flow, steps, index, select, status, setImage }} />
         <Inspector {...{ flow, steps, index, select, live, setImage }} />
       </div>
+      {code && <CodeDialog request={code} cancel={reset} />}
       {login && (
         <Login passkey={flow.id === 'webauthn'} onClose={() => setLogin(false)} onStart={start} />
       )}

@@ -314,3 +314,17 @@ input {
   max-height: 65vh;
   object-fit: contain;
 }
+.qr {
+  margin: auto;
+  max-width: 100%;
+  border-radius: 8px;
+}
+dialog code {
+  overflow-wrap: anywhere;
+  display: block;
+  margin-top: 8px;
+  color: var(--cyan);
+}
+summary {
+  cursor: pointer;
+}
