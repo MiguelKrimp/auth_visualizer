@@ -13,7 +13,6 @@ export default function App() {
   const [manual, setManual] = useState(true);
   const [help, setHelp] = useState(false);
   useEffect(() => connectSession(setSession), []);
-  useEffect(() => session?.configure(manual), [session, manual]);
   return (
     <>
       <header>

@@ -6,7 +6,7 @@ import { authenticatorRepository } from '../../../../database/entities/Authentic
 import { JWTAge, JWTAudience, JWTService } from '../../../../services/JWTService';
 import { PasskeyService } from '../../../../services/PasskeyService';
 import { Authenticator } from '../../../middleware/authentication/Authenticator';
-import { InteractiveResource } from '../../InteractiveResource';
+import { InteractiveResource, reply } from '../../InteractiveResource';
 
 export class PasskeyLoginResource extends InteractiveResource<PasskeyLoginSteps> {
   getPath(): string {
@@ -20,7 +20,7 @@ export class PasskeyLoginResource extends InteractiveResource<PasskeyLoginSteps>
   bind(app: Express): void {
     app.get(
       this.getPath(),
-      this.injectSpySession(async (req, res, spy) => {
+      this.injectSpySession(async (req, spy) => {
         const authenticationOptions =
           await PasskeyService.getInstance().createAuthenticationOptions();
 
@@ -36,26 +36,24 @@ export class PasskeyLoginResource extends InteractiveResource<PasskeyLoginSteps>
           tokenClaims: claims,
         });
 
-        res.json({ options: authenticationOptions, token });
+        return reply({ options: authenticationOptions, token });
       }),
     );
 
     app.post(
       this.getPath(),
-      this.injectSpySession(async (req, res, spy) => {
+      this.injectSpySession(async (req, spy) => {
         const { token } = req.body;
         const challengeResponse = req.body.response as AuthenticationResponseJSON;
 
-        if (!token || !challengeResponse.response.userHandle) {
-          res.status(400).send('Token and challenge response are required');
-          return;
+        if (!token || !challengeResponse?.response?.userHandle) {
+          return reply('Token and challenge response are required', 400);
         }
 
         const decodedToken = JWTService.verifyToken(token, JWTAge.Short);
         await spy.step('VerifiedChallengeToken', { tokenClaims: decodedToken });
         if (decodedToken.aud !== JWTAudience.PasskeyAuthentication || !decodedToken.challenge) {
-          res.status(400).send('Invalid token');
-          return;
+          return reply('Invalid token', 400);
         }
 
         const authenticatorId = challengeResponse.id;
@@ -80,8 +78,7 @@ export class PasskeyLoginResource extends InteractiveResource<PasskeyLoginSteps>
           authenticatorFound: !!authenticator,
         });
         if (!authenticator) {
-          res.status(400).send('Authentication verification failed');
-          return;
+          return reply('Authentication verification failed', 400);
         }
 
         const verificationResult = await PasskeyService.getInstance().verifyAuthentication(
@@ -98,8 +95,7 @@ export class PasskeyLoginResource extends InteractiveResource<PasskeyLoginSteps>
         });
 
         if (!verificationResult.verified) {
-          res.status(400).send('Authentication verification failed');
-          return;
+          return reply('Authentication verification failed', 400);
         }
 
         authenticator.counter = verificationResult.authenticationInfo.newCounter;
@@ -112,11 +108,7 @@ export class PasskeyLoginResource extends InteractiveResource<PasskeyLoginSteps>
           JWTService.createLoginClaims(authenticator.user.username),
           JWTAge.Short,
         );
-        res
-          .status(200)
-          .setHeader('Cache-Control', 'no-store')
-          .setHeader('Pragma', 'no-cache')
-          .send(loginToken);
+        return reply(loginToken);
       }),
     );
   }

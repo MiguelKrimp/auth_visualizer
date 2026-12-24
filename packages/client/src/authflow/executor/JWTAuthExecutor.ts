@@ -1,4 +1,3 @@
-import { JWTEndpoint } from '../../api/rest/JWTEndpoint';
 import { AbstractFlowExecutor } from './AbstractFlowExecutor';
 
 export class JWTAuthExecutor extends AbstractFlowExecutor {
@@ -6,10 +5,10 @@ export class JWTAuthExecutor extends AbstractFlowExecutor {
 
   protected async execute() {
     if (!this.jwt) {
-      const endpoint = new JWTEndpoint();
-      const message = endpoint.getPostMessageData(this.basicHeader, this.sessionId);
-      this.request('POST ' + endpoint.getPath(), message);
-      this.jwt = await endpoint.post(message.headers, this.signal);
+      this.jwt = await this.call('/login/jwt', {
+        method: 'POST',
+        headers: { Authorization: this.basicHeader },
+      });
       this.response('Received JWT', { jwt: this.jwt });
       this.emit({ from: 'Client', to: 'Client', label: 'Use JWT for authentication' });
       await this.pause();

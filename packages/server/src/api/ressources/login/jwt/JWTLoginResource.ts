@@ -5,7 +5,7 @@ import { JwtPayload } from 'jsonwebtoken';
 import { JWTAge, JWTAudience, JWTService } from '../../../../services/JWTService';
 import { Authenticator } from '../../../middleware/authentication/Authenticator';
 import { BasicAuthenticator } from '../../../middleware/authentication/BasicAuthenticator';
-import { InteractiveResource } from '../../InteractiveResource';
+import { InteractiveResource, reply } from '../../InteractiveResource';
 
 export class JWTLoginResource extends InteractiveResource<JwtIssueSteps> {
   getPath(): string {
@@ -19,11 +19,10 @@ export class JWTLoginResource extends InteractiveResource<JwtIssueSteps> {
   bind(app: Express): void {
     app.post(
       this.getPath(),
-      this.injectSpySession(async (req, res, spy) => {
+      this.injectSpySession(async (req, spy) => {
         const user = req.principal;
         if (!user) {
-          res.status(500).send('User not found in request context');
-          return;
+          return reply('User not found in request context', 500);
         }
 
         const claims: JwtPayload = {
@@ -36,11 +35,7 @@ export class JWTLoginResource extends InteractiveResource<JwtIssueSteps> {
         const token = JWTService.createToken(claims, JWTAge.Short);
         await spy.step('CreateToken', { token });
 
-        res
-          .status(200)
-          .setHeader('Cache-Control', 'no-store')
-          .setHeader('Pragma', 'no-cache')
-          .send(token);
+        return reply(token);
       }),
     );
   }

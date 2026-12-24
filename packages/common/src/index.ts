@@ -2,6 +2,5 @@ export * from './authflow/steps/authenticators/BasicAuthSteps';
 export * from './authflow/steps/authenticators/JwtAuthSteps';
 export * from './authflow/steps/AuthSteps';
 export * from './authflow/steps/resources/JwtIssueSteps';
-export * from './SpySessionConfig';
 export * from './SpySessionConstants';
 export * from './SpySessionSocketEvents';

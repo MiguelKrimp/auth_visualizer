@@ -1,13 +1,16 @@
-import { StepIDs } from './authflow/steps/StepIDs';
-import { SpySessionConfig } from './SpySessionConfig';
+import type { StepIDs } from './authflow/steps/StepIDs';
+
+export type RunResult = { status: number; body: unknown };
+export type Progress = { run: string; sequence: number; name: StepIDs; data: unknown };
 
 export interface ServerToClientEvents {
   sessionId: (sessionId: string) => void;
-  pause: (data: { name: StepIDs; data: any }) => void;
+  pause: (step: Progress) => void;
+  result: (result: RunResult & { run: string }) => void;
 }
 
 export interface ClientToServerEvents {
-  config: (config: Partial<SpySessionConfig>) => void;
-  resume: (name: StepIDs) => void;
-  abort: () => void;
+  begin: (run: string, manual: boolean) => void;
+  resume: (run: string, sequence: number) => void;
+  abort: (run: string) => void;
 }

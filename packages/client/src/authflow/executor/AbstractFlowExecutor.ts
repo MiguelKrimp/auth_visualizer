@@ -1,4 +1,3 @@
-import { DocumentEndpoint } from '../../api/rest/DocumentEndpoint';
 import { ResponseError } from '../../api/util';
 import { encodeBasicCredentials } from '../../util/EncodingUtil';
 import { StepLabels } from '../../util/StepLabels';
@@ -7,11 +6,7 @@ import type { RunOptions, Step } from '../AuthFlow';
 export abstract class AbstractFlowExecutor {
   private readonly controller = new AbortController();
   private resume?: (proceed: boolean) => void;
-  private unsubscribe?: () => void;
   protected readonly signal = this.controller.signal;
-  protected get sessionId() {
-    return this.options.session.sessionId;
-  }
   protected get basicHeader() {
     const credentials = this.options.credentials;
     if (!credentials) throw new Error('Missing credentials');
@@ -23,25 +18,6 @@ export abstract class AbstractFlowExecutor {
   protected abstract execute(): Promise<void>;
 
   async start() {
-    const { session, manual } = this.options;
-
-    this.unsubscribe = session.onPause(({ name, data }) => {
-      const database =
-        this.options.thirdParty === 'Database' &&
-        ['LookupUserPassword', 'LookupUser'].includes(name);
-      this.emit({
-        from: 'Server',
-        to: database ? 'Database' : 'Server',
-        label: StepLabels[name],
-        data,
-      });
-      if (manual) {
-        this.resume = (proceed) => {
-          if (proceed) session.resume(name);
-        };
-        this.options.onPause(true);
-      }
-    });
     try {
       await this.execute();
     } catch (error) {
@@ -54,8 +30,6 @@ export abstract class AbstractFlowExecutor {
           error: true,
         });
       }
-    } finally {
-      this.unsubscribe();
     }
   }
 
@@ -81,25 +55,43 @@ export abstract class AbstractFlowExecutor {
   }
 
   abort() {
-    this.unsubscribe?.();
     this.controller.abort();
     this.resume?.(false);
-    this.options.session.abort();
   }
 
-  protected request(label: string, data?: unknown) {
-    this.emit({ from: 'Client', to: 'Server', label, data });
+  protected call<T = string>(path: string, init: RequestInit = {}, trace = true) {
+    const { session, manual, thirdParty } = this.options;
+    if (trace)
+      this.emit({
+        from: 'Client',
+        to: 'Server',
+        label: (init.method ?? 'GET') + ' ' + path,
+        data: init,
+      });
+    return session.request<T>(path, init, this.signal, manual, ({ name, data }, resume) => {
+      const database =
+        thirdParty === 'Database' && ['LookupUserPassword', 'LookupUser'].includes(name);
+      this.emit({
+        from: 'Server',
+        to: database ? 'Database' : 'Server',
+        label: StepLabels[name],
+        data,
+      });
+      if (manual) {
+        this.resume = (proceed) => {
+          if (proceed) resume();
+        };
+        this.options.onPause(true);
+      }
+    });
   }
 
-  protected response(label: string, data: unknown) {
+  protected response(label: string, data?: unknown) {
     this.emit({ from: 'Server', to: 'Client', label, data });
   }
 
-  protected async getDocument(header: string) {
-    const endpoint = new DocumentEndpoint();
-    const message = endpoint.getGetMessageData(header, this.sessionId);
-    this.request('GET ' + endpoint.getPath(), message);
-    const image = await endpoint.get(message.headers, this.signal);
+  protected async getDocument(header: string, path = '/documents/catpics', trace = true) {
+    const image = await this.call(path, { headers: { Authorization: header } }, trace);
     this.emit({ from: 'Server', to: 'Client', label: 'Image received', image });
   }
 }

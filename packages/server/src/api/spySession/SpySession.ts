@@ -1,92 +1,114 @@
-import { ValidAuthSteps } from '@auth-visualizer/common/authflow/steps/AuthSteps';
-import { StepIDs } from '@auth-visualizer/common/authflow/steps/StepIDs';
-import { SpySessionConfig } from '@auth-visualizer/common/SpySessionConfig';
-import {
-  ClientToServerEvents,
-  ServerToClientEvents,
-} from '@auth-visualizer/common/SpySessionSocketEvents';
-import { Socket } from 'socket.io';
-import { NIL, v4 as uuidV4 } from 'uuid';
+import { randomUUID } from 'node:crypto';
 
-import { SpySessionLogger } from './SpySessionServer';
+import type {
+  ClientToServerEvents,
+  RunResult,
+  ServerToClientEvents,
+} from '@auth-visualizer/common';
+import type { ValidAuthSteps } from '@auth-visualizer/common/authflow/steps/AuthSteps';
+import type { StepIDs } from '@auth-visualizer/common/authflow/steps/StepIDs';
+import type { Socket } from 'socket.io';
 
 export interface ISpySession<T extends ValidAuthSteps = ValidAuthSteps> {
-  id: string;
-  step<K extends keyof T>(name: K, data: T[K]['data']): Promise<void>;
+  step<K extends keyof T & StepIDs>(name: K, data: T[K]['data']): Promise<void>;
 }
-
+export class NOOPSpySession implements ISpySession {
+  async step() {}
+}
 type SpySocket = Socket<ClientToServerEvents, ServerToClientEvents>;
+type Task = (spy: ISpySession) => Promise<RunResult>;
 
-export class SpySession<T extends ValidAuthSteps> implements ISpySession<T> {
-  readonly id: string;
-
-  private readonly socket: SpySocket;
-  private config = new SpySessionConfig();
-
-  private pendingStepReject: (() => void) | undefined;
-
-  constructor(socket: SpySocket) {
-    this.id = uuidV4();
-    this.socket = socket;
-    this.socket.emit('sessionId', this.id);
-    this.initializeConfig();
+// A fresh object per request keeps late continuations out of subsequent runs.
+class Run implements ISpySession {
+  readonly id = randomUUID();
+  private sequence = 0;
+  private pending?: () => void;
+  private ended = false;
+  private manual = true;
+  private started = false;
+  private timer: NodeJS.Timeout;
+  constructor(
+    private socket: SpySocket,
+    private task: Task,
+    private release: () => void,
+    private timeout: number,
+  ) {
+    this.timer = setTimeout(() => this.cancel('Start expired'), Math.min(timeout, 30000));
   }
 
-  onDisconnect(callback: () => void): void {
-    this.socket.on('disconnect', () => {
-      // kill pending step on disconnect. Should handle all flow abortions
-      if (this.pendingStepReject) {
-        this.pendingStepReject();
-      }
-
-      SpySessionLogger.info(`Spy session disconnected: ${this.id}`);
-      callback();
-    });
-  }
-
-  initializeConfig(): void {
-    this.socket.on('config', (config: Partial<SpySessionConfig>) => {
-      this.config = { ...this.config, ...config };
-    });
-  }
-
-  async step<K extends keyof T>(name: K, data: T[K]['data']): Promise<void> {
-    const stepName = String(name) as StepIDs;
-    this.socket.emit('pause', { name: stepName, data });
-    if (!this.config.doSpy) {
-      return;
+  async begin(manual: boolean) {
+    if (this.ended || this.started) return;
+    this.started = true;
+    this.manual = manual;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.cancel('Flow expired. Start a new run.'), this.timeout);
+    try {
+      this.finish(await this.task(this));
+    } catch {
+      this.finish({ status: 500, body: 'Flow failed' });
     }
-    SpySessionLogger.debug(`Spy (${this.id}) pausing at step ${stepName}`);
+  }
 
-    return new Promise<void>((resolve, reject) => {
-      this.pendingStepReject = reject;
-      this.socket.once('resume', (name: StepIDs) => {
-        if (name === stepName) {
-          SpySessionLogger.debug(`Spy (${this.id}) resuming at step ${stepName}`);
-          resolve();
-        }
+  async step(name: StepIDs, data: unknown) {
+    if (this.ended) throw new Error('Run ended');
+    this.socket.emit('pause', { run: this.id, sequence: ++this.sequence, name, data });
+    if (this.manual)
+      await new Promise<void>((resolve) => {
+        this.pending = resolve;
       });
+    if (this.ended) throw new Error('Run ended');
+  }
 
-      this.socket.once('abort', () => {
-        SpySessionLogger.debug(`Spy (${this.id}) aborting at step ${stepName}`);
-        reject(new Error(`Flow aborted by client`));
-      });
-    }).finally(() => {
-      this.pendingStepReject = undefined;
-      this.socket.removeAllListeners('abort');
-      this.socket.removeAllListeners('resume');
-    });
+  resume(sequence: number) {
+    if (sequence !== this.sequence) return;
+    const pending = this.pending;
+    this.pending = undefined;
+    pending?.();
+  }
+
+  cancel(reason: string) {
+    this.finish({ status: 408, body: reason });
+  }
+
+  private finish(result: RunResult) {
+    if (this.ended) return;
+    this.ended = true;
+    clearTimeout(this.timer);
+    this.resume(this.sequence);
+    this.release();
+    if (this.socket.connected) this.socket.emit('result', { ...result, run: this.id });
   }
 }
 
-export class NOOPSpySession<T extends ValidAuthSteps> implements ISpySession<T> {
-  readonly id: string;
-
-  constructor() {
-    this.id = NIL;
+export class SpySession {
+  readonly id = randomUUID();
+  private run?: Run;
+  constructor(
+    private socket: SpySocket,
+    private timeout = 15 * 60_000,
+  ) {
+    socket.emit('sessionId', this.id);
+    socket.on('begin', (id, manual) => {
+      if (this.run && this.run.id === id) void this.run.begin(manual !== false);
+    });
+    socket.on('resume', (id, sequence) => {
+      if (this.run && this.run.id === id) this.run.resume(sequence);
+    });
+    socket.on('abort', (id) => {
+      if (this.run && this.run.id === id) this.run.cancel('Flow aborted');
+    });
+    socket.on('disconnect', () => this.run?.cancel('Disconnected'));
   }
-
-  async step<K extends keyof T>(_name: K, _data: T[K]['data']): Promise<void> {
-    // ! Do nothing
+  reserve(task: Task) {
+    if (this.run) return;
+    this.run = new Run(
+      this.socket,
+      task,
+      () => {
+        this.run = undefined;
+      },
+      this.timeout,
+    );
+    return this.run.id;
   }
 }

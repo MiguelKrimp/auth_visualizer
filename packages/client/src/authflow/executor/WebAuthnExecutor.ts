@@ -1,11 +1,13 @@
+import type {
+  PublicKeyCredentialCreationOptionsJSON,
+  PublicKeyCredentialRequestOptionsJSON,
+} from '@simplewebauthn/browser';
 import {
   startAuthentication,
   startRegistration,
   WebAuthnAbortService,
 } from '@simplewebauthn/browser';
 
-import { WebAuthnLoginEndpoint } from '../../api/rest/WebAuthnLoginEndpoint';
-import { WebAuthnRegisterEndpoint } from '../../api/rest/WebAuthnRegisterEndpoint';
 import { AbstractFlowExecutor } from './AbstractFlowExecutor';
 
 export class WebAuthnExecutor extends AbstractFlowExecutor {
@@ -36,29 +38,33 @@ export class WebAuthnExecutor extends AbstractFlowExecutor {
   }
 
   private async register() {
-    const endpoint = new WebAuthnRegisterEndpoint();
-    const message = endpoint.getGetMessageData(this.basicHeader, this.sessionId);
-    this.request('GET ' + endpoint.getPath(), message);
-    const { options, token } = await endpoint.get(message.headers, this.signal);
+    const path = '/login/webauthn/register';
+    const headers = { Authorization: this.basicHeader, 'Content-Type': 'application/json' };
+    const { options, token } = await this.call<{
+      options: PublicKeyCredentialCreationOptionsJSON;
+      token: string;
+    }>(path, { headers });
     this.response('Registration options', { options, token });
-    const credential = await this.interact('navigator.credentials.create', options, () =>
+    const response = await this.interact('navigator.credentials.create', options, () =>
       startRegistration({ optionsJSON: options }),
     );
-    const post = endpoint.getPostMessageData(this.basicHeader, token, credential, this.sessionId);
-    this.request('POST ' + endpoint.getPath(), post);
-    return endpoint.post(post.headers, post.body, this.signal);
+    return this.call(path, { method: 'POST', headers, body: JSON.stringify({ token, response }) });
   }
 
   private async login() {
-    const endpoint = new WebAuthnLoginEndpoint();
-    this.request('GET ' + endpoint.getPath());
-    const { options, token } = await endpoint.get(this.sessionId, this.signal);
+    const path = '/login/webauthn';
+    const { options, token } = await this.call<{
+      options: PublicKeyCredentialRequestOptionsJSON;
+      token: string;
+    }>(path);
     this.response('Authentication options', { options, token });
-    const credential = await this.interact('navigator.credentials.get', options, () =>
+    const response = await this.interact('navigator.credentials.get', options, () =>
       startAuthentication({ optionsJSON: options }),
     );
-    const post = endpoint.getPostMessageData(token, credential, this.sessionId);
-    this.request('POST ' + endpoint.getPath(), post);
-    return endpoint.post(post.headers, post.body, this.signal);
+    return this.call(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, response }),
+    });
   }
 }

@@ -1,5 +1,5 @@
 import { JWTAuthSteps } from '@auth-visualizer/common/authflow/steps/authenticators/JwtAuthSteps';
-import { Request, Response } from 'express';
+import { Request } from 'express';
 import { JsonWebTokenError } from 'jsonwebtoken';
 
 import { User, userRepository } from '../../../database/entities/User';
@@ -14,7 +14,7 @@ export class JWTAuthenticator extends Authenticator<JWTAuthSteps> {
     return !!authHeader && authHeader.startsWith('Bearer ');
   }
 
-  async authenticate(req: Request, _res: Response, spy: ISpySession<JWTAuthSteps>): Promise<User> {
+  async authenticate(req: Request, spy: ISpySession<JWTAuthSteps>): Promise<User> {
     const authHeader = req.headers['authorization'];
     const token = authHeader?.substring(7);
 

@@ -8,7 +8,7 @@ import { PasskeyService } from '../../../../services/PasskeyService';
 import { Authenticator } from '../../../middleware/authentication/Authenticator';
 import { BasicAuthenticator } from '../../../middleware/authentication/BasicAuthenticator';
 import { JWTAuthenticator } from '../../../middleware/authentication/JWTAuthenticator';
-import { InteractiveResource } from '../../InteractiveResource';
+import { InteractiveResource, reply } from '../../InteractiveResource';
 
 export class PasskeyRegisterResource extends InteractiveResource<PasskeyRegisterSteps> {
   getPath(): string {
@@ -22,12 +22,11 @@ export class PasskeyRegisterResource extends InteractiveResource<PasskeyRegister
   bind(app: Express): void {
     app.get(
       this.getPath(),
-      this.injectSpySession(async (req, res, spy) => {
+      this.injectSpySession(async (req, spy) => {
         const username = req.principal?.username;
 
         if (!username) {
-          res.status(401).send('Unauthorized');
-          return;
+          return reply('Unauthorized', 401);
         }
 
         const registrationOptions =
@@ -45,19 +44,18 @@ export class PasskeyRegisterResource extends InteractiveResource<PasskeyRegister
           tokenClaims: claims,
         });
 
-        res.json({ options: registrationOptions, token });
+        return reply({ options: registrationOptions, token });
       }),
     );
 
     app.post(
       this.getPath(),
-      this.injectSpySession(async (req, res, spy) => {
+      this.injectSpySession(async (req, spy) => {
         const { token } = req.body;
         const registrationResponse = req.body.response as RegistrationResponseJSON;
 
         if (!token || !registrationResponse) {
-          res.status(400).send('Token and registration response are required');
-          return;
+          return reply('Token and registration response are required', 400);
         }
 
         const decodedToken = JWTService.verifyToken(token, JWTAge.Short);
@@ -68,8 +66,7 @@ export class PasskeyRegisterResource extends InteractiveResource<PasskeyRegister
           !decodedToken.sub ||
           req.principal?.username !== decodedToken.sub
         ) {
-          res.status(400).send('Invalid token');
-          return;
+          return reply('Invalid token', 400);
         }
 
         const registrationResult = await PasskeyService.getInstance().verifyRegistration(
@@ -83,8 +80,7 @@ export class PasskeyRegisterResource extends InteractiveResource<PasskeyRegister
         });
 
         if (!registrationResult.verified) {
-          res.status(400).send('Registration verification failed');
-          return;
+          return reply('Registration verification failed', 400);
         }
 
         const authenticator = authenticatorRepository().create({
@@ -107,11 +103,7 @@ export class PasskeyRegisterResource extends InteractiveResource<PasskeyRegister
           JWTService.createLoginClaims(decodedToken.sub),
           JWTAge.Short,
         );
-        res
-          .status(200)
-          .setHeader('Cache-Control', 'no-store')
-          .setHeader('Pragma', 'no-cache')
-          .send(loginToken);
+        return reply(loginToken);
       }),
     );
   }

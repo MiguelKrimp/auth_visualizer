@@ -1,55 +1,28 @@
-import { NextFunction, Request, Response } from 'express';
+import type { Request, RequestHandler } from 'express';
 
-import { SpySessionBroker } from '../../spySession/SpySessionBroker';
-import { Authenticator } from './Authenticator';
+import { type ISpySession, NOOPSpySession } from '../../spySession/SpySession';
+import type { Authenticator } from './Authenticator';
 
-export class AuthenticationMiddleware {
-  private authenticators: Authenticator[];
+export async function authenticate(
+  req: Request,
+  authenticators: Authenticator[],
+  spy: ISpySession,
+) {
+  if (!authenticators.length) return;
+  const auth = authenticators.find((candidate) => candidate.handlesAuthentication(req));
+  if (!auth) throw new Error('Missing credentials');
+  req.principal = await auth.authenticate(req, spy);
+}
 
-  constructor(authenticators: Authenticator[]) {
-    this.authenticators = authenticators;
-  }
-
-  async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
-    if (this.authenticators.length === 0) {
-      next();
-      return;
-    }
-
-    const handlingAuthenticator = this.authenticators.find((authenticator) =>
-      authenticator.handlesAuthentication(req),
-    );
-
-    if (!handlingAuthenticator) {
-      this.toUnauthorizedResponse(res, 'No suitable authentication method found');
-      return;
-    }
-
+// Management routes never attach to a teaching session.
+export function protectedRoute(...authenticators: Authenticator[]): RequestHandler {
+  return async (req, res, next) => {
     try {
-      const authenticateWithSpy = SpySessionBroker.getInstance().injectSpySession(
-        handlingAuthenticator.authenticate.bind(handlingAuthenticator),
-      );
-
-      const principal = await authenticateWithSpy(req, res);
-      req.principal = principal;
-
-      next();
+      await authenticate(req, authenticators, new NOOPSpySession());
+    } catch {
+      res.status(401).send('Authentication failed');
       return;
-    } catch (err) {
-      this.toUnauthorizedResponse(
-        res,
-        err instanceof Error ? err.message : 'Authentication failed',
-      );
     }
-  }
-
-  protected toUnauthorizedResponse(res: Response, msg: string): void {
-    res.status(401);
-
-    res.setHeader(
-      'WWW-Authenticate',
-      this.authenticators.map((a) => a.getAuthenticateHeader()).join(', '),
-    );
-    res.send(msg);
-  }
+    next();
+  };
 }

@@ -1,5 +1,5 @@
 import { BasicAuthSteps } from '@auth-visualizer/common/authflow/steps/authenticators/BasicAuthSteps';
-import { Request, Response } from 'express';
+import { Request } from 'express';
 
 import { User, userRepository } from '../../../database/entities/User';
 import { PasswordService } from '../../../services/PasswordService';
@@ -20,11 +20,7 @@ export class BasicAuthenticator extends Authenticator<BasicAuthSteps> {
     return true;
   }
 
-  async authenticate(
-    req: Request,
-    _res: Response,
-    spy: ISpySession<BasicAuthSteps>,
-  ): Promise<User> {
+  async authenticate(req: Request, spy: ISpySession<BasicAuthSteps>): Promise<User> {
     const authHeader = req.headers['authorization'];
     if (!authHeader) {
       throw new Error('Missing Authorization header');
