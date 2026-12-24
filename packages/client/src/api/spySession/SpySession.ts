@@ -1,82 +1,41 @@
-import {
-  type ClientToServerEvents,
-  type ServerToClientEvents,
-  SpySessionConfig,
-} from '@auth-visualizer/common';
+import type { ClientToServerEvents, ServerToClientEvents } from '@auth-visualizer/common';
 import type { StepIDs } from '@auth-visualizer/common/authflow/steps/StepIDs';
-import type { Socket } from 'socket.io-client';
-import { io } from 'socket.io-client';
+import { io, type Socket } from 'socket.io-client';
 
-import { StepLabels } from '../../util/StepLabels';
 import { REST_HOST } from '../host';
 
-export type SpyingSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
+type SpyingSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 export class SpySession {
-  private websocket: SpyingSocket;
-  readonly sessionId: string;
+  constructor(
+    readonly sessionId: string,
+    private socket: SpyingSocket,
+  ) {}
 
-  private config = new SpySessionConfig();
-
-  private currentStep?: StepIDs | undefined;
-
-  private static instance?: Promise<SpySession>;
-  static async get(): Promise<SpySession> {
-    if (!SpySession.instance) {
-      SpySession.instance = new Promise<SpySession>((resolve, reject) => {
-        const socket = io(REST_HOST + '/spy', {
-          transports: ['websocket', 'polling'],
-        });
-        socket.on('sessionId', (sessionId) => {
-          resolve(new SpySession(sessionId, socket));
-        });
-        socket.on('connect_error', (err) => {
-          reject(err);
-        });
-      });
-    }
-    return SpySession.instance;
+  configure(doSpy: boolean) {
+    this.socket.emit('config', { doSpy });
   }
 
-  private constructor(sessionId: string, socket: SpyingSocket) {
-    this.sessionId = sessionId;
-    this.websocket = socket;
+  onPause(listener: ServerToClientEvents['pause']) {
+    this.socket.on('pause', listener);
+    return () => this.socket.off('pause', listener);
   }
 
-  getDoSpy() {
-    return this.config.doSpy;
+  resume(name: StepIDs) {
+    this.socket.emit('resume', name);
   }
-
-  setDoSpy(value: boolean) {
-    this.config.doSpy = value;
-    this.websocket.emit('config', this.config);
-  }
-
-  onPause(infoCallback: (stepLabel: string, info: any) => void): void {
-    this.websocket.on('pause', ({ name, data }) => {
-      this.currentStep = name;
-      infoCallback(StepLabels[name], data);
-    });
-  }
-
-  offPause(): void {
-    this.websocket.off('pause');
-  }
-
-  resume() {
-    if (this.currentStep) {
-      this.websocket.emit('resume', this.currentStep);
-      this.currentStep = undefined;
-    }
-  }
-
   abort() {
-    this.websocket.emit('abort');
-    this.websocket.off('pause');
-    this.currentStep = undefined;
+    if (this.socket.connected) this.socket.emit('abort');
   }
+}
 
-  disconnect() {
-    this.websocket.disconnect();
-  }
+export function connectSession(update: (session: SpySession | null) => void) {
+  const socket: SpyingSocket = io(REST_HOST + '/spy', { transports: ['websocket', 'polling'] });
+  socket.on('sessionId', (id) => update(new SpySession(id, socket)));
+  socket.on('disconnect', () => update(null));
+  socket.on('connect_error', () => update(null));
+  return () => {
+    socket.removeAllListeners();
+    socket.disconnect();
+  };
 }

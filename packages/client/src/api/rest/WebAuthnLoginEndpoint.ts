@@ -12,9 +12,10 @@ export class WebAuthnLoginEndpoint {
     return '/login/webauthn';
   }
 
-  async get(spySessionId: string) {
+  async get(spySessionId: string, signal?: AbortSignal) {
     const response = await fetch(REST_HOST + this.getPath(), {
       method: 'GET',
+      signal,
       headers: { 'Content-Type': 'application/json', [SPY_SESSION_HEADER]: spySessionId },
     });
     if (!response.ok) {
@@ -33,9 +34,10 @@ export class WebAuthnLoginEndpoint {
     };
   }
 
-  async post(headers: HeadersInit, body: any): Promise<string> {
+  async post(headers: HeadersInit, body: unknown, signal?: AbortSignal): Promise<string> {
     const registerResp = await fetch(REST_HOST + this.getPath(), {
       method: 'POST',
+      signal,
       headers,
       body: JSON.stringify(body),
     });

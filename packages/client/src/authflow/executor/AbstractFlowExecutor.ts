@@ -1,67 +1,105 @@
-import { SpySession } from '../../api/spySession/SpySession';
+import { DocumentEndpoint } from '../../api/rest/DocumentEndpoint';
 import { ResponseError } from '../../api/util';
-import type { FlowRenderer } from '../renderer/FlowRenderer';
+import { encodeBasicCredentials } from '../../util/EncodingUtil';
+import { StepLabels } from '../../util/StepLabels';
+import type { RunOptions, Step } from '../AuthFlow';
 
-export abstract class AbstractFlowExecutor<Renderer extends FlowRenderer = FlowRenderer> {
-  protected renderer: Renderer;
-
-  private resumeFnc: ((resume: boolean) => void) | undefined;
-
-  constructor(renderer: Renderer) {
-    this.renderer = renderer;
+export abstract class AbstractFlowExecutor {
+  private readonly controller = new AbortController();
+  private resume?: (proceed: boolean) => void;
+  private unsubscribe?: () => void;
+  protected readonly signal = this.controller.signal;
+  protected get sessionId() {
+    return this.options.session.sessionId;
+  }
+  protected get basicHeader() {
+    const credentials = this.options.credentials;
+    if (!credentials) throw new Error('Missing credentials');
+    return 'Basic ' + encodeBasicCredentials(credentials.username, credentials.password);
   }
 
-  protected async registerStepListener(): Promise<void> {
-    const spy = await SpySession.get();
-    spy.onPause((stepLabel, info) => {
-      this.renderer.renderStepInfoServer(stepLabel, info);
-    });
-  }
+  constructor(protected readonly options: RunOptions) {}
 
-  start(): Promise<void> {
-    return this.execute()
-      .catch((e) => {
-        const msg = e instanceof Error ? e.message : String(e);
-        const data = e instanceof ResponseError ? e.detailMsg : undefined;
-        this.renderer.renderErrorLine(msg, data);
-        this.renderer.renderSeparator('50px');
-        throw e;
-      })
-      .finally(() => {
-        SpySession.get().then((spy) => spy.offPause());
+  protected abstract execute(): Promise<void>;
+
+  async start() {
+    const { session, manual } = this.options;
+
+    this.unsubscribe = session.onPause(({ name, data }) => {
+      const database =
+        this.options.thirdParty === 'Database' &&
+        ['LookupUserPassword', 'LookupUser'].includes(name);
+      this.emit({
+        from: 'Server',
+        to: database ? 'Database' : 'Server',
+        label: StepLabels[name],
+        data,
       });
-  }
-
-  abstract execute(): Promise<void>;
-
-  async pause(): Promise<boolean> {
-    const spy = await SpySession.get();
-    if (!spy.getDoSpy()) {
-      return true;
-    }
-
-    return new Promise<boolean>((resolve) => {
-      this.resumeFnc = resolve;
+      if (manual) {
+        this.resume = (proceed) => {
+          if (proceed) session.resume(name);
+        };
+        this.options.onPause(true);
+      }
     });
-  }
-
-  async next(): Promise<void> {
-    if (this.resumeFnc) {
-      this.resumeFnc(true);
-      this.resumeFnc = undefined;
-    } else {
-      const spy = await SpySession.get();
-      spy.resume();
+    try {
+      await this.execute();
+    } catch (error) {
+      if (!this.signal.aborted) {
+        this.emit({
+          from: error instanceof ResponseError ? 'Server' : 'Client',
+          to: 'Client',
+          label: error instanceof Error ? error.message : 'Request failed',
+          detail: error instanceof ResponseError ? error.detailMsg : undefined,
+          error: true,
+        });
+      }
+    } finally {
+      this.unsubscribe();
     }
   }
 
-  async abort(): Promise<void> {
-    if (this.resumeFnc) {
-      this.resumeFnc(false);
-      this.resumeFnc = undefined;
-    }
+  protected emit(step: Step) {
+    this.signal.throwIfAborted();
+    this.options.emit(step);
+  }
 
-    const spy = await SpySession.get();
-    spy.abort();
+  protected async pause() {
+    if (!this.options.manual) return;
+    await new Promise<void>((resolve, reject) => {
+      this.resume = (proceed) => (proceed ? resolve() : reject(this.signal.reason));
+      this.options.onPause(true);
+    });
+    this.signal.throwIfAborted();
+  }
+
+  next() {
+    const resume = this.resume;
+    this.resume = undefined;
+    this.options.onPause(false);
+    resume?.(true);
+  }
+
+  abort() {
+    this.unsubscribe?.();
+    this.controller.abort();
+    this.resume?.(false);
+    this.options.session.abort();
+  }
+
+  protected request(label: string, data?: unknown) {
+    this.emit({ from: 'Client', to: 'Server', label, data });
+  }
+
+  protected response(label: string, data: unknown) {
+    this.emit({ from: 'Server', to: 'Client', label, data });
+  }
+
+  protected async getDocument(header: string) {
+    const endpoint = new DocumentEndpoint();
+    const message = endpoint.getGetMessageData(header, this.sessionId);
+    this.request('GET ' + endpoint.getPath(), message);
+    const image = await endpoint.get(message.headers, this.signal);
+    this.emit({ from: 'Server', to: 'Client', label: 'Image received', image });
   }
 }

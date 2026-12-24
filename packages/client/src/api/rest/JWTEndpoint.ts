@@ -18,9 +18,10 @@ export class JWTEndpoint {
     };
   }
 
-  post(headers: HeadersInit): Promise<string> {
+  post(headers: HeadersInit, signal?: AbortSignal): Promise<string> {
     return fetch(REST_HOST + this.getPath(), {
       method: 'POST',
+      signal,
       headers: headers,
     }).then(async (response) => {
       if (!response.ok) {

@@ -1,0 +1,254 @@
+@media (min-width: 1000px) and (max-height: 820px) {
+  header .row {
+    height: 60px;
+  }
+  nav button {
+    height: 56px;
+  }
+  .workspace-title {
+    padding: 16px 0;
+  }
+  .workspace {
+    height: max(530px, calc(100dvh - 214px));
+    margin-bottom: 20px;
+  }
+  .bar {
+    height: 50px;
+  }
+  .legend {
+    height: 40px;
+  }
+  .chart {
+    padding: 0.78em 0;
+  }
+  .event {
+    min-height: 3.14em;
+  }
+  .inspector {
+    --pad: 16px;
+  }
+  .steps li > button {
+    padding-block: 8px;
+  }
+  .steps li:not(:last-child):not(.selected):after {
+    height: 16px;
+    bottom: -8px;
+  }
+  .note {
+    padding: 12px;
+  }
+  .summary p {
+    margin-top: 10px;
+  }
+}
+@media (max-width: 1050px) {
+  .wrap {
+    width: 95%;
+  }
+  .workspace {
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+  .caption {
+    font-size: 0.8em;
+  }
+  .bar {
+    padding: 0 14px;
+  }
+}
+@media (min-width: 971px) and (max-height: 879px) {
+  .sequence {
+    padding-bottom: 1em;
+  }
+  .chart {
+    padding-block: 0.65em;
+  }
+}
+@media (max-width: 970px) {
+  .diagram .compact-detail {
+    display: block;
+  }
+  .compact-detail + .legend {
+    display: none;
+  }
+  .workspace {
+    display: flex;
+    height: auto;
+    flex-direction: column;
+  }
+  .diagram {
+    height: 635px;
+  }
+  .expanded {
+    height: auto;
+  }
+  .inspector {
+    max-height: 760px;
+  }
+  .workspace-title {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 680px) {
+  .wrap {
+    width: 93%;
+  }
+  header .row {
+    height: 60px;
+  }
+  h1 {
+    font-size: 17px;
+  }
+  h1 img {
+    width: 26px;
+    margin-right: 6px;
+  }
+  .connection {
+    font-size: 11px;
+    padding-right: 6px;
+    margin-right: 0;
+    gap: 6px;
+    border: none;
+  }
+  .tools {
+    gap: 2px;
+  }
+  .icon {
+    font-size: 15px;
+    width: 28px;
+  }
+  nav {
+    gap: 0;
+    justify-content: space-between;
+  }
+  nav button {
+    height: 65px;
+    font-size: clamp(10px, 2.9vw, 13px);
+    padding: 0 2px;
+    gap: 5px;
+    flex-direction: column;
+    min-width: 15%;
+  }
+  nav button > svg:first-child {
+    height: 17px;
+    width: 17px;
+  }
+  nav button .lock {
+    position: absolute;
+    top: 11px;
+    left: calc(50% + 12px);
+    width: 10px;
+    height: 12px;
+  }
+  .workspace-title {
+    padding: 18px 0 14px;
+    gap: 13px;
+  }
+  .controls {
+    width: 100%;
+    gap: 8px;
+  }
+  .controls .primary {
+    margin-left: auto;
+  }
+  .primary,
+  .secondary {
+    height: 39px;
+    font-size: 13px;
+    padding: 0 12px;
+    gap: 6px;
+  }
+  .switch {
+    font-size: 13px;
+  }
+  .diagram:not(.expanded) {
+    height: 550px;
+  }
+  .chart {
+    min-width: 100%;
+    padding: 1.15em 0 0.4em;
+  }
+  .sequence {
+    padding: 0.45em 0 1em;
+  }
+  .party img {
+    width: min(5em, 20vw);
+  }
+  .names strong {
+    font-size: 0.81em;
+  }
+  .names .p2 {
+    font-size: 0.77em;
+  }
+  .bar {
+    height: 49px;
+    padding: 0 10px;
+  }
+  .bar h3 {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .bar h3 > svg {
+    display: none;
+  }
+  .badge {
+    font-size: 10px;
+    padding: 3px 5px;
+  }
+  .zoom {
+    font-size: 11px;
+  }
+  .zoom .icon {
+    width: 24px;
+  }
+  .zoom button:nth-child(2) {
+    width: 34px;
+  }
+  .zoom button:last-child {
+    margin-left: 6px;
+  }
+  .zoom button:last-child:before {
+    left: -4px;
+  }
+  .caption {
+    font-size: 0.73em;
+    gap: 0.33em;
+    text-align: left;
+    max-width: 100%;
+  }
+  .local {
+    max-width: 48%;
+    padding: 0.48em;
+  }
+  .p0 .local {
+    padding: 0.45em;
+    max-width: 35%;
+    transform: translateX(-38%);
+  }
+  .local svg {
+    display: none;
+  }
+  .legend {
+    height: 40px;
+    gap: 14px;
+    padding: 0;
+    font-size: 11px;
+  }
+  .legend i {
+    width: 16px;
+  }
+  .event {
+    min-height: 3.6em;
+  }
+}
+@media (max-width: 375px) {
+  .connection {
+    font-size: 0;
+  }
+  .bar h3 {
+    font-size: 12px;
+  }
+  .zoom button:nth-child(2) {
+    display: none;
+  }
+}

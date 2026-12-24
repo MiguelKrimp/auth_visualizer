@@ -19,9 +19,10 @@ export class DocumentEndpoint {
     return { headers };
   }
 
-  get(headers: HeadersInit): Promise<string> {
+  get(headers: HeadersInit, signal?: AbortSignal): Promise<string> {
     return fetch(REST_HOST + this.getPath(), {
       method: 'GET',
+      signal,
       headers: headers,
     }).then(async (response) => {
       if (!response.ok) {

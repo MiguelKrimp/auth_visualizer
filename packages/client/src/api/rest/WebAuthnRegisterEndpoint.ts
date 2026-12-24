@@ -22,9 +22,10 @@ export class WebAuthnRegisterEndpoint {
     };
   }
 
-  async get(headers: HeadersInit) {
+  async get(headers: HeadersInit, signal?: AbortSignal) {
     const response = await fetch(REST_HOST + this.getPath(), {
       method: 'GET',
+      signal,
       headers,
     });
     if (!response.ok) {
@@ -52,9 +53,10 @@ export class WebAuthnRegisterEndpoint {
     };
   }
 
-  async post(headers: HeadersInit, body: any): Promise<string> {
+  async post(headers: HeadersInit, body: unknown, signal?: AbortSignal): Promise<string> {
     const registerResp = await fetch(REST_HOST + this.getPath(), {
       method: 'POST',
+      signal,
       headers,
       body: JSON.stringify(body),
     });

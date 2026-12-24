@@ -1,0 +1,15 @@
+<svg viewBox="0 0 140 116" xmlns="http://www.w3.org/2000/svg" fill="none">
+<defs>
+ <linearGradient id="side"><stop stop-color="#f8a348"/><stop offset=".15" stop-color="#b86527"/><stop offset=".55" stop-color="#774121"/><stop offset="1" stop-color="#44281f"/></linearGradient>
+ <linearGradient id="disk" x2=".75" y2="1"><stop stop-color="#ae642f"/><stop offset="1" stop-color="#ffbf69"/></linearGradient>
+ <g id="unit" stroke="#ffb356" stroke-width="1.6">
+  <path d="M27 25H113V48A43 16 0 0 1 27 48Z" fill="url(#side)"/>
+  <ellipse cx="70" cy="25" rx="43" ry="16" fill="url(#disk)" stroke="#ffca82"/>
+  <path d="M31 32V52" stroke="#ffce80" opacity=".6" stroke-width="2"/>
+  <path d="M80 52 89 50" stroke="#ffcd84" stroke-linecap="round" stroke-width="3.5"/>
+  <circle cx="98" cy="47" r="2" fill="#ffe5aa" stroke="none"/>
+ </g>
+</defs>
+<use href="#unit" y="48"/><use href="#unit" y="24"/><use href="#unit"/>
+<ellipse cx="70" cy="25" rx="32" ry="10.5" stroke="#ffd99d" fill="#ab5f24" fill-opacity=".26"/>
+</svg>
