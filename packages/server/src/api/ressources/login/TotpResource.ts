@@ -33,23 +33,25 @@ export function registerTotp(app: Express) {
       if (typeof challenge !== 'string' || typeof code !== 'string')
         return reply('Missing code or challenge', 400);
       const proof = await verifyTotp(challenge, code);
-      await spy.step('TotpVerified', { verified: !!proof });
-      if (!proof)
+      if (!proof) {
+        await spy.step('TotpVerified', { verified: false });
         return reply(
           'Invalid, expired or reused code. Restart with a fresh code. After five attempts, wait three minutes.',
           401,
         );
-      return reply(
-        JWTService.createToken(
-          {
-            aud: JWTAudience.TwoFactor,
-            sub: proof.username,
-            registration: proof.registration,
-            amr: ['pwd', 'otp'],
-          },
-          JWTAge.Short,
-        ),
+      }
+      const token = JWTService.createToken(
+        {
+          aud: JWTAudience.TwoFactor,
+          sub: proof.username,
+          registration: proof.registration,
+          amr: ['pwd', 'otp'],
+        },
+        JWTAge.Short,
       );
+      await spy.step('TotpVerified', { verified: true });
+      JWTService.verifyToken(token, JWTAge.Short);
+      return reply(token);
     }),
   );
   app.get(

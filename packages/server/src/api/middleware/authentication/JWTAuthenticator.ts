@@ -42,11 +42,12 @@ export class JWTAuthenticator extends Authenticator<JWTAuthSteps> {
       const user = await userRepository().findOne({
         where: { username: payload.sub },
       });
-      if (!user) {
+      if (!user || payload.created !== user.createdAt.getTime()) {
         throw new Error('Invalid token');
       }
       await spy.step('LookupUser', { username: user.username });
 
+      JWTService.verifyToken(token, JWTAge.Short);
       return user;
     } catch (err) {
       if (err instanceof JsonWebTokenError) {

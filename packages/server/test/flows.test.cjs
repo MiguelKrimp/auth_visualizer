@@ -47,6 +47,7 @@ integration('HTTP 202 completes before pauses; other sockets cannot advance the 
   let steps = 0;
   socket.on('pause', (step) => {
     assert.equal(step.run, run);
+    if (step.name === 'LookupUserPassword') assert.ok(!('passwordHash' in step.data));
     steps++;
     if (steps > 1) socket.emit('resume', run, step.sequence);
   });
@@ -147,6 +148,9 @@ integration('admin authorization, pagination, role protection and picture lifecy
   assert.deepEqual(Object.keys(users.items[0]).sort(), ['createdAt', 'role', 'username']);
   assert.equal((await (await api('users?q=' + username + '&page=1')).json()).items.length, 0);
   assert.equal((await api('users/' + username, 'PATCH', { role: 'admin' })).status, 204);
+  const jwt = await post('/login/jwt', {}, basic(username, body.password));
+  assert.equal(jwt.status, 200);
+  const oldLogin = 'Bearer ' + (await jwt.text());
   const admin = await post('/admin/session', {}, basic(username, body.password));
   assert.equal(admin.status, 200);
   const temporary = 'Bearer ' + (await admin.json()).token;
@@ -154,6 +158,13 @@ integration('admin authorization, pagination, role protection and picture lifecy
   assert.equal((await api('users', 'GET', undefined, temporary)).status, 403);
   assert.equal((await api('users/' + username, 'DELETE')).status, 204);
   assert.equal((await api('users/' + username, 'DELETE')).status, 404);
+  assert.equal((await api('users', 'POST', { ...body, role: 'admin' })).status, 201);
+  assert.equal((await api('users', 'GET', undefined, temporary)).status, 401);
+  assert.equal(
+    (await fetch(base + '/documents/catpics', { headers: { authorization: oldLogin } })).status,
+    401,
+  );
+  assert.equal((await api('users/' + username, 'DELETE')).status, 204);
   assert.equal((await api('users/' + encodeURIComponent(name), 'DELETE')).status, 409);
   assert.equal(
     (await api('users/' + encodeURIComponent(name), 'PATCH', { role: 'user' })).status,

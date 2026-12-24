@@ -1,11 +1,13 @@
 import jwt, { Jwt, JwtPayload } from 'jsonwebtoken';
 
+import type { User } from '../database/entities/User';
 import { EnvironmentVars } from '../Environment';
 
 export class JWTService {
-  static createLoginClaims(username: string): JwtPayload {
+  static createLoginClaims(user: User): JwtPayload {
     const payload: JwtPayload = {
-      sub: username,
+      sub: user.username,
+      created: user.createdAt.getTime(),
       aud: JWTAudience.Login,
     };
 

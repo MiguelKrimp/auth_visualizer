@@ -31,7 +31,7 @@ async function main(): Promise<void> {
       where: { username: EnvironmentVars.demoUsername },
     });
     if (!demoUser) {
-      userRepository().insert({
+      await userRepository().insert({
         username: EnvironmentVars.demoUsername,
         passwordHash: PasswordService.hashPassword(EnvironmentVars.demoPassword),
         role: Role.Admin,
@@ -50,8 +50,8 @@ async function main(): Promise<void> {
   registerResources(app);
   registerClientResource(app);
 
-  app.use(ErrorLoggingMiddleware);
   app.use(JWTErrorCatchMiddleware);
+  app.use(ErrorLoggingMiddleware);
 
   const server = app.listen(EnvironmentVars.port);
   Logger.info(`Server started on port ${EnvironmentVars.port}`);

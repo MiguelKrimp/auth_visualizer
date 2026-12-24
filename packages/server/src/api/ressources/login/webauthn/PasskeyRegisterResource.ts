@@ -2,7 +2,12 @@ import { PasskeyRegisterSteps } from '@auth-visualizer/common/authflow/steps/res
 import { RegistrationResponseJSON } from '@simplewebauthn/server';
 import { Express } from 'express';
 
-import { authenticatorRepository } from '../../../../database/entities/Authenticator';
+import DataSource from '../../../../database/DataSource';
+import {
+  Authenticator as StoredAuthenticator,
+  authenticatorRepository,
+} from '../../../../database/entities/Authenticator';
+import { User } from '../../../../database/entities/User';
 import { JWTAge, JWTAudience, JWTService } from '../../../../services/JWTService';
 import { PasskeyService } from '../../../../services/PasskeyService';
 import { Authenticator } from '../../../middleware/authentication/Authenticator';
@@ -35,6 +40,7 @@ export class PasskeyRegisterResource extends InteractiveResource<PasskeyRegister
         const claims = {
           sub: username,
           aud: JWTAudience.PasskeyRegistration,
+          created: req.principal!.createdAt.getTime(),
           challenge: registrationOptions.challenge,
         };
         const token = JWTService.createToken(claims, JWTAge.Short);
@@ -64,7 +70,8 @@ export class PasskeyRegisterResource extends InteractiveResource<PasskeyRegister
           decodedToken.aud !== JWTAudience.PasskeyRegistration ||
           !decodedToken.challenge ||
           !decodedToken.sub ||
-          req.principal?.username !== decodedToken.sub
+          req.principal?.username !== decodedToken.sub ||
+          req.principal.createdAt.getTime() !== decodedToken.created
         ) {
           return reply('Invalid token', 400);
         }
@@ -92,7 +99,17 @@ export class PasskeyRegisterResource extends InteractiveResource<PasskeyRegister
           },
         });
 
-        await authenticatorRepository().insert(authenticator);
+        const registered = await DataSource.transaction(async (manager) => {
+          const owner = await manager.findOne(User, {
+            where: { username: decodedToken.sub! },
+            lock: { mode: 'pessimistic_read' },
+          });
+          if (!owner || owner.createdAt.getTime() !== decodedToken.created) return false;
+          JWTService.verifyToken(token, JWTAge.Short);
+          await manager.insert(StoredAuthenticator, authenticator);
+          return true;
+        });
+        if (!registered) return reply('Account changed. Please restart.', 409);
 
         await spy.step('SaveAuthenticator', {
           userId: decodedToken.sub,
@@ -100,7 +117,7 @@ export class PasskeyRegisterResource extends InteractiveResource<PasskeyRegister
         });
 
         const loginToken = JWTService.createToken(
-          JWTService.createLoginClaims(decodedToken.sub),
+          JWTService.createLoginClaims(req.principal),
           JWTAge.Short,
         );
         return reply(loginToken);

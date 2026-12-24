@@ -81,8 +81,9 @@ export async function verifyTotp(challenge: string, code: string) {
     });
     if (!user || user.createdAt.getTime() !== pending.createdAt) return;
     const factor = await manager.findOneBy(TotpFactor, { username });
-    if (factor ? factor.registration !== registration || !!enrollment : !enrollment) return;
-    const encrypted = factor?.encrypted ?? enrollment!;
+    if (factor && (factor.registration !== registration || enrollment)) return;
+    const encrypted = factor?.encrypted ?? enrollment;
+    if (!encrypted) return;
     const step = matchingStep(decrypt(username, encrypted), code);
     if (step === null || (factor && step <= factor.lastStep)) return;
     await manager.save(TotpFactor, { username, encrypted, lastStep: step, registration });

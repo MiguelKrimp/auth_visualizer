@@ -1,8 +1,7 @@
 import { JwtIssueSteps } from '@auth-visualizer/common/authflow/steps/resources/JwtIssueSteps';
 import { Express } from 'express';
-import { JwtPayload } from 'jsonwebtoken';
 
-import { JWTAge, JWTAudience, JWTService } from '../../../../services/JWTService';
+import { JWTAge, JWTService } from '../../../../services/JWTService';
 import { Authenticator } from '../../../middleware/authentication/Authenticator';
 import { BasicAuthenticator } from '../../../middleware/authentication/BasicAuthenticator';
 import { InteractiveResource, reply } from '../../InteractiveResource';
@@ -25,10 +24,7 @@ export class JWTLoginResource extends InteractiveResource<JwtIssueSteps> {
           return reply('User not found in request context', 500);
         }
 
-        const claims: JwtPayload = {
-          sub: user.username,
-          aud: JWTAudience.Login,
-        };
+        const claims = JWTService.createLoginClaims(user);
 
         await spy.step('BuildClaims', { claims });
 

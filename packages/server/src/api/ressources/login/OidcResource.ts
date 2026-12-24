@@ -72,10 +72,10 @@ export function registerOidc(app: Express) {
         nonceChecked: true,
       });
       if (identity.expires * 1000 <= Date.now()) return reply('Identity expired', 401);
-      const username = await localIdentity(identity.issuer, identity.subject);
+      const user = await localIdentity(identity.issuer, identity.subject);
       await spy.step('OidcSession', { linked: true });
       if (identity.expires * 1000 <= Date.now()) return reply('Identity expired', 401);
-      return reply(JWTService.createToken(JWTService.createLoginClaims(username), JWTAge.Short));
+      return reply(JWTService.createToken(JWTService.createLoginClaims(user), JWTAge.Short));
     }),
   );
 }

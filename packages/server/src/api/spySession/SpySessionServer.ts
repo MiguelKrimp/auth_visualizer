@@ -26,8 +26,8 @@ export class SpySessionServer {
   initialize(): void {
     const spyNS = this.ioServer.of('/spy');
     spyNS.on('connection', (socket) => {
-      const session = SpySessionBroker.getInstance().createSession(socket);
-      SpySessionLogger.info(`New spy session connected: ${session.id}`);
+      SpySessionBroker.getInstance().createSession(socket);
+      SpySessionLogger.debug('New spy session connected');
     });
     SpySessionLogger.info('Spy session websocket initialized on /spy');
   }

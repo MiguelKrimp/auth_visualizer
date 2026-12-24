@@ -10,7 +10,7 @@ export type BasicAuthSteps = ValidAuthSteps<{
   LookupUserPassword: {
     data: {
       username: string;
-      passwordHash: string;
+      passwordStored: boolean;
     };
   };
   VerifyPassword: {

@@ -50,7 +50,7 @@ export class BasicAuthenticator extends Authenticator<BasicAuthSteps> {
       throw new Error('Invalid username or password');
     }
 
-    await spy.step('LookupUserPassword', { username, passwordHash: user.passwordHash });
+    await spy.step('LookupUserPassword', { username, passwordStored: !!user.passwordHash });
 
     const passwordValid = PasswordService.verifyPassword(password, user.passwordHash);
 

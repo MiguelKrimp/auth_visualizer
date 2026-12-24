@@ -107,10 +107,10 @@ export async function localIdentity(issuer: string, subject: string) {
       subject,
     ]);
     const existing = await manager.findOneBy(ExternalIdentity, { issuer, subject });
-    if (existing) return existing.username;
+    if (existing) return manager.findOneByOrFail(User, { username: existing.username });
     const username = 'oidc-' + randomUUID();
-    await manager.insert(User, { username, passwordHash: '!' });
+    const user = await manager.save(User, { username, passwordHash: '!' });
     await manager.insert(ExternalIdentity, { issuer, subject, username });
-    return username;
+    return user;
   });
 }

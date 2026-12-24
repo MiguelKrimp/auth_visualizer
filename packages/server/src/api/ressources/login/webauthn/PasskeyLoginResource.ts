@@ -98,14 +98,18 @@ export class PasskeyLoginResource extends InteractiveResource<PasskeyLoginSteps>
           return reply('Authentication verification failed', 400);
         }
 
-        authenticator.counter = verificationResult.authenticationInfo.newCounter;
-        await authenticatorRepository().save(authenticator);
+        JWTService.verifyToken(token, JWTAge.Short);
+        const update = await authenticatorRepository().update(
+          { id: authenticator.id, counter: authenticator.counter },
+          { counter: verificationResult.authenticationInfo.newCounter },
+        );
+        if (!update.affected) return reply('Authenticator changed. Please restart.', 409);
         await spy.step('UpdateAuthenticatorCounter', {
           newCounter: authenticator.counter,
         });
 
         const loginToken = JWTService.createToken(
-          JWTService.createLoginClaims(authenticator.user.username),
+          JWTService.createLoginClaims(authenticator.user),
           JWTAge.Short,
         );
         return reply(loginToken);
