@@ -49,3 +49,11 @@ test('timeout, cancel and disconnect release the session without accumulating li
   assert.equal((await result)[0].status, 200);
   assert.equal(socket.listenerCount('resume'), 1);
 });
+test('a late begin is rejected even if the original timeout result was missed', async () => {
+  const { session, socket, task } = fixture(25);
+  const run = session.reserve(task);
+  const [expired] = await once(socket, 'result');
+  assert.equal(expired.status, 408);
+  const ack = await new Promise((resolve) => socket.emit('begin', run, true, resolve));
+  assert.equal(ack, false);
+});

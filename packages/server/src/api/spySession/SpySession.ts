@@ -88,8 +88,11 @@ export class SpySession {
     private timeout = 15 * 60_000,
   ) {
     socket.emit('sessionId', this.id);
-    socket.on('begin', (id, manual) => {
-      if (this.run && this.run.id === id) void this.run.begin(manual !== false);
+    socket.on('begin', (id, manual, acknowledge) => {
+      const current = this.run;
+      const accepted = !!current && current.id === id;
+      if (typeof acknowledge === 'function') acknowledge(accepted);
+      if (accepted) void current.begin(manual !== false);
     });
     socket.on('resume', (id, sequence) => {
       if (this.run && this.run.id === id) this.run.resume(sequence);

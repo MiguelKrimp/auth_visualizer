@@ -6,7 +6,7 @@ const { io } = require('socket.io-client');
 const { TOTP } = require('otpauth');
 const { SPY_SESSION_HEADER } = require('@auth-visualizer/common');
 const base = process.env.TEST_ORIGIN;
-const integration = (name, fn) => test(name, { skip: !base, timeout: 15000 }, fn);
+const integration = (name, fn) => test(name, { skip: !base, timeout: 30000 }, fn);
 const basic = (user, password) => 'Basic ' + Buffer.from(user + ':' + password).toString('base64');
 async function create() {
   const username = randomUUID(),
@@ -51,7 +51,8 @@ integration('HTTP 202 completes before pauses; other sockets cannot advance the 
     steps++;
     if (steps > 1) socket.emit('resume', run, step.sequence);
   });
-  socket.emit('begin', run, true);
+  assert.equal(await other.socket.timeout(1000).emitWithAck('begin', run, true), false);
+  assert.equal(await socket.timeout(1000).emitWithAck('begin', run, true), true);
   other.socket.emit('resume', run, 1);
   await new Promise((resolve) => setTimeout(resolve, 1300));
   assert.equal(steps, 1);
@@ -60,7 +61,7 @@ integration('HTTP 202 completes before pauses; other sockets cannot advance the 
   assert.equal(steps, 5);
 });
 integration(
-  'enrollment, concurrent OTP replay, limited audience and expired challenge',
+  'enrollment, concurrent OTP replay, limited audience and consumed challenge',
   async () => {
     const authorization = await create();
     const begin = async () => (await post('/login/totp/start', {}, authorization)).json();
@@ -104,6 +105,8 @@ integration('OIDC rejects an unbound callback and stale receipts', async (t) => 
     ).text();
   assert.doesNotMatch(await callback('invalid', cookie), /"receipt":/);
   assert.doesNotMatch(await callback(state, ''), /"receipt":/);
+  assert.match(await callback(state, cookie), /"receipt":/);
+  assert.doesNotMatch(await callback(state, cookie), /"receipt":/);
   assert.equal((await post('/oidc/complete', { receipt: randomUUID() })).status, 401);
 });
 

@@ -10,7 +10,7 @@ export interface ServerToClientEvents {
 }
 
 export interface ClientToServerEvents {
-  begin: (run: string, manual: boolean) => void;
+  begin: (run: string, manual: boolean, acknowledge: (accepted: boolean) => void) => void;
   resume: (run: string, sequence: number) => void;
   abort: (run: string) => void;
 }

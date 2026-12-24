@@ -25,3 +25,16 @@ test('TOTP accepts one step of skew, preserves leading zeros and rejects malform
   assert.equal(matchingStep(secret, code, now + 60000), null);
   assert.equal(matchingStep(secret, '123', now), null);
 });
+
+test('pending sign-ins expire at the deadline and can only be consumed once', (t) => {
+  const { ExpiringStore } = require('../dist/services/ExpiringStore');
+  t.mock.timers.enable({ apis: ['Date'], now: 1000 });
+  const pending = new ExpiringStore(180000);
+  pending.set('first', 1);
+  pending.set('second', 2);
+  t.mock.timers.tick(179999);
+  assert.equal(pending.take('first'), 1);
+  assert.equal(pending.take('first'), undefined);
+  t.mock.timers.tick(1);
+  assert.equal(pending.take('second'), undefined);
+});

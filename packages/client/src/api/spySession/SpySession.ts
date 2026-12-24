@@ -59,7 +59,14 @@ export class SpySession {
       this.socket.on('pause', progress).on('result', result).on('disconnect', cancel);
       signal.addEventListener('abort', cancel, { once: true });
       // Register listeners before the server may produce its first event.
-      this.socket.emit('begin', run, manual);
+      // A slow 202 response may arrive after the server has already released the reservation.
+      this.socket.timeout(10000).emit('begin', run, manual, (error, accepted) => {
+        if (error || !accepted) {
+          cleanup();
+          if (error && this.socket.connected) this.socket.emit('abort', run);
+          reject(new Error('Flow could not start. Please restart.'));
+        }
+      });
     });
   }
 }
