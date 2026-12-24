@@ -8,7 +8,7 @@ What makes this project special is flow introspection: every authentication flow
 
 Run `npm ci`, then `npm run dev:client` to explore the five interactive previews without a backend. Select a message or expand a step to see its explanation. Turn off **Step mode** to play a preview automatically.
 
-With the server connected, **Start flow** runs Basic Auth, JWT or WebAuthn against real endpoints. Use demo credentials only. **Inspect data** may reveal credentials and tokens. **Reset** clears the current trace. TOTP and OpenID Connect are illustrative previews.
+With the server connected, **Start flow** runs Basic Auth, JWT, WebAuthn, TOTP and OpenID Connect against real endpoints when configured. Use demo credentials only. **Inspect data** may reveal credentials and tokens. **Reset** clears the current trace. The gear icon opens user and picture administration. See the [setup guide (German)](docs/setup.md) for PostgreSQL, migrations, TOTP, Keycloak and tests.
 
 For live development, configure PostgreSQL and the server variables in `.env.development` (see `packages/server/src/Environment.ts`). Set `CLIENT_API_BASE_URL` to the server origin for Vite. Run `npm run build -w @auth-visualizer/common` first, then start `npm run dev:server` and `npm run dev:client` in separate terminals. The protected resource needs a picture in the database.
 
@@ -26,6 +26,7 @@ For live development, configure PostgreSQL and the server variables in `.env.dev
 - `npm run build` - Build common, server, and client packages, copy build client to server.
 - `npm run artifact:build` - Build the app and stage a runnable runtime artifact in `artifacts/runtime`.
 - `npm start` - Run the built server package.
+- `npm test` - Run tests after building. Set `TEST_ORIGIN` to an isolated server to enable integration tests.
 - `npm run lint` - Run linting across all workspaces.
 
 ## Run On Another Machine
@@ -35,6 +36,6 @@ For live development, configure PostgreSQL and the server variables in `.env.dev
 3. Start the server from the artifact root:
    - `node --env-file=.env.production packages/server/dist/index.js`
 
-## Roadmap
+## Issue plan
 
 [Implementation plan for open issues (German)](docs/issue-plan.md)

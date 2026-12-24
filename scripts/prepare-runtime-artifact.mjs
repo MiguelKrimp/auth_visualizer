@@ -28,6 +28,9 @@ const copyEntries = [
   path.join('packages', 'common', 'package.json'),
   path.join('packages', 'common', 'dist'),
   path.join('packages', 'server', 'package.json'),
+  path.join('packages', 'server', 'migrations'),
+  path.join('docs', 'setup.md'),
+  path.join('docs', 'keycloak', 'realm.json'),
   path.join('packages', 'server', 'dist'),
 ];
 
@@ -37,7 +40,7 @@ This folder is a runnable app artifact with built server files and installed pro
 
 ## Start
 
-1. Add a .env.production file at this folder root.
+1. Follow docs/setup.md for the database migrations and .env.production at this folder root.
 2. Run:
 
   npm run start

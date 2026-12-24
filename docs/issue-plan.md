@@ -1,13 +1,18 @@
 # Umsetzungsplan für die Authentifizierungsflüsse
 
-Ausgangspunkt ist [main bei 1d13257](https://github.com/MiguelKrimp/auth_visualizer/tree/1d13257). Die [vier offenen Issues](https://github.com/MiguelKrimp/auth_visualizer/issues) hatten beim Abruf keine weiteren Kommentare. Reihenfolge, Anbieter und Details der API sind Vorschläge. Die neue Diagrammansicht ist die gemeinsame Grundlage. Die vier Servererweiterungen stehen noch aus.
+Ausgangspunkt ist [main bei 1d13257](https://github.com/MiguelKrimp/auth_visualizer/tree/1d13257). Auf dem Branch `v2` sind alle vier Arbeitspakete implementiert. Die folgenden Abschnitte dokumentieren den ursprünglichen Plan. [Einrichtung, Migrationen und Tests](setup.md) beschreiben den aktuellen Stand.
 
-| Reihenfolge | Arbeitspaket | Abhängigkeit | Umfang |
-| --- | --- | --- | --- |
-| 1 | [#4 Pausen und Timeouts](https://github.com/MiguelKrimp/auth_visualizer/issues/4) | Betrifft alle interaktiven Endpunkte | groß |
-| 2 | [#1 Zwei Faktoren](https://github.com/MiguelKrimp/auth_visualizer/issues/1) | Verwendet die Sitzungssteuerung aus #4 | mittel bis groß |
-| 3 | [#2 OpenID Connect](https://github.com/MiguelKrimp/auth_visualizer/issues/2) | Braucht zusätzlich einen Redirect und einen dritten Teilnehmer | groß |
-| parallel | [#3 Administration](https://github.com/MiguelKrimp/auth_visualizer/issues/3) | Kann unabhängig beginnen. Löschregeln mit #1 und #2 abstimmen. | mittel |
+- **#4** Interaktive Anfragen erhalten HTTP 202. Socket.IO übernimmt die Steuerung und liefert das Ergebnis. Normale REST-Aufrufe bleiben synchron.
+- **#1** Passwort und TOTP schützen einen separaten Lernpfad. Die Registrierung funktioniert per QR-Code oder manueller Eingabe.
+- **#2** Keycloak dient als Testanbieter. Der Server tauscht den Code vor der ersten Pause ein, damit der Code während der Erklärung gültig bleibt. Ohne Anbieter bleibt die Diagrammvorschau verfügbar.
+- **#3** Die Administration über das Zahnrad verwaltet Konten, Rollen und Bilder. Sie läuft unabhängig von der Lernansicht.
+
+| Reihenfolge | Arbeitspaket                                                                      | Abhängigkeit                                                   | Umfang          |
+| ----------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------- | --------------- |
+| 1           | [#4 Pausen und Timeouts](https://github.com/MiguelKrimp/auth_visualizer/issues/4) | Betrifft alle interaktiven Endpunkte                           | groß            |
+| 2           | [#1 Zwei Faktoren](https://github.com/MiguelKrimp/auth_visualizer/issues/1)       | Verwendet die Sitzungssteuerung aus #4                         | mittel bis groß |
+| 3           | [#2 OpenID Connect](https://github.com/MiguelKrimp/auth_visualizer/issues/2)      | Braucht zusätzlich einen Redirect und einen dritten Teilnehmer | groß            |
+| parallel    | [#3 Administration](https://github.com/MiguelKrimp/auth_visualizer/issues/3)      | Kann unabhängig beginnen. Löschregeln mit #1 und #2 abstimmen. | mittel          |
 
 ## 1. Pausierte Anfragen zuverlässig abschließen
 
