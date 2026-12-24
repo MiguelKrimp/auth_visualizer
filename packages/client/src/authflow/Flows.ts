@@ -3,6 +3,7 @@ import { LuFingerprint, LuKeyRound, LuNetwork, LuScanLine, LuShieldCheck } from 
 import type { AuthFlow, Party, Step } from './AuthFlow';
 import { BasicAuthExecutor } from './executor/BasicAuthExecutor';
 import { JWTAuthExecutor } from './executor/JWTAuthExecutor';
+import { OidcExecutor } from './executor/OidcExecutor';
 import { TotpExecutor } from './executor/TotpExecutor';
 import { WebAuthnExecutor } from './executor/WebAuthnExecutor';
 
@@ -181,6 +182,8 @@ export const flows: AuthFlow[] = [
   },
   {
     id: 'oidc',
+    executor: OidcExecutor,
+    capability: 'oidc',
     label: 'OIDC',
     icon: LuNetwork,
     thirdParty: 'Identity provider',

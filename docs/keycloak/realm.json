@@ -1,0 +1,28 @@
+{
+  "realm": "visualizer",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "clients": [
+    {
+      "clientId": "visualizer",
+      "publicClient": false,
+      "secret": "local-test-only",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:3411/oidc/callback"],
+      "attributes": { "pkce.code.challenge.method": "S256" }
+    }
+  ],
+  "users": [
+    {
+      "username": "student",
+      "firstName": "Demo",
+      "lastName": "Student",
+      "email": "student@example.invalid",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "demo-only", "temporary": false }]
+    }
+  ]
+}

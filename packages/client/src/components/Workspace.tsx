@@ -194,7 +194,8 @@ export function Workspace({ flow, session, manual, setManual, enabled }: Props) 
                   reset();
                   select(0);
                   setPlaying(true);
-                } else setLogin(true);
+                } else if (flow.id === 'oidc') start();
+                else setLogin(true);
               }}
             >
               <LuPlay fill="currentColor" />

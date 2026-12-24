@@ -1,6 +1,10 @@
 import type { StepIDs } from '@auth-visualizer/common/authflow/steps/StepIDs';
 
 export const StepLabels: Record<StepIDs, string> = {
+  OidcCallback: 'Check callback state',
+  OidcExchange: 'Exchange code with PKCE',
+  OidcVerified: 'Verify signed ID token',
+  OidcSession: 'Link provider identity',
   PasswordAccepted: 'Verify password',
   TotpChallenge: 'Create one-time challenge',
   TotpVerified: 'Check time-based code',

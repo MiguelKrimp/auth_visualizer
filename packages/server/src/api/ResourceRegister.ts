@@ -1,9 +1,11 @@
 import { Express } from 'express';
 
 import { LoggingService } from '../services/LoggingService';
+import { oidcEnabled } from '../services/OidcService';
 import { totpEnabled } from '../services/TotpService';
 import { CatPicResource } from './ressources/documents/catpics/CatPicResource';
 import { JWTLoginResource } from './ressources/login/jwt/JWTLoginResource';
+import { registerOidc } from './ressources/login/OidcResource';
 import { registerTotp } from './ressources/login/TotpResource';
 import { PasskeyLoginResource } from './ressources/login/webauthn/PasskeyLoginResource';
 import { PasskeyRegisterResource } from './ressources/login/webauthn/PasskeyRegisterResource';
@@ -14,8 +16,9 @@ const Logger = LoggingService.withName('ResourceRegister');
 
 export function registerResources(app: Express): void {
   registerTotp(app);
+  registerOidc(app);
   app.get('/features', (_req, res) => {
-    res.json({ totp: totpEnabled });
+    res.json({ totp: totpEnabled, oidc: oidcEnabled });
   });
   const resources: SecuredResource[] = [
     new JWTLoginResource(),

@@ -86,3 +86,22 @@ integration(
     assert.deepEqual(results.map((r) => r.status).sort(), [200, 401]);
   },
 );
+
+integration('OIDC rejects an unbound callback and stale receipts', async (t) => {
+  const features = await (await fetch(base + '/features')).json();
+  if (!features.oidc) return t.skip('No OIDC provider configured');
+  const start = await fetch(base + '/oidc/start', { redirect: 'manual' });
+  assert.equal(start.status, 302);
+  const target = new URL(start.headers.get('location'));
+  assert.equal(target.searchParams.get('code_challenge_method'), 'S256');
+  const state = target.searchParams.get('state');
+  assert.ok(state && target.searchParams.get('nonce'));
+  const cookie = start.headers.get('set-cookie').split(';')[0];
+  const callback = async (state, cookie) =>
+    (
+      await fetch(base + '/oidc/callback?code=unused&state=' + state, { headers: { cookie } })
+    ).text();
+  assert.doesNotMatch(await callback('invalid', cookie), /"receipt":/);
+  assert.doesNotMatch(await callback(state, ''), /"receipt":/);
+  assert.equal((await post('/oidc/complete', { receipt: randomUUID() })).status, 401);
+});

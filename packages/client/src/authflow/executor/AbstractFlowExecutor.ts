@@ -72,8 +72,8 @@ export abstract class AbstractFlowExecutor {
       const database =
         thirdParty === 'Database' && ['LookupUserPassword', 'LookupUser'].includes(name);
       this.emit({
-        from: 'Server',
-        to: database ? 'Database' : 'Server',
+        from: name === 'OidcVerified' ? 'Identity provider' : 'Server',
+        to: name === 'OidcExchange' ? 'Identity provider' : database ? 'Database' : 'Server',
         label: StepLabels[name],
         data,
       });

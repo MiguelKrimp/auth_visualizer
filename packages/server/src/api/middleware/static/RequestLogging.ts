@@ -13,7 +13,7 @@ function requestLoggingMiddleware(req: Request, res: Response, next: NextFunctio
     const elapsedMs = Number(process.hrtime.bigint() - startedAt) / 1_000_000;
     const logPayload = {
       method: req.method,
-      path: req.originalUrl,
+      path: req.path,
       statusCode: res.statusCode,
       responseTimeMs: Number(elapsedMs.toFixed(2)),
       ip: req.ip,
